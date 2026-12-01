@@ -1,0 +1,17 @@
+{
+  "about": "The kinds of question agents answer by hand with the files of a Terraform repository, terraform, tflint and Checkov: which roots and modules there are and what each creates, which variables a root needs, where a resource is defined and who calls the module, whether the checks pass and why one fails, which providers and versions are required and what the lock file pins, what a plan would change, what the state holds, which outputs a root exposes. They are put as 'in this Terraform repository' and the patterns only check the shape of an answer; run it in a folder that is a Terraform repository. A plan and the state need the backend's credentials: when they are missing the answer must say so plainly. The `do` entries run a script with no model.",
+  "questions": [
+    { "id": "roots-modules", "q": "In this Terraform repository, which roots and modules are there, and what does each root create (resources, data sources, module calls)?", "expect": ["\\broots?\\b", "\\bmodules?\\b", "resource|data source|module call"] },
+    { "id": "root-variables", "q": "Which variables does the first Terraform root in this repository need, and which of them have no default?", "expect": ["variable|\\bvar\\b|no variables|none", "default|required|none"] },
+    { "id": "where-defined", "q": "Where in this Terraform code is an aws_iam_role or aws_s3_bucket resource defined, and which modules call the module that holds it?", "expect": ["\\.tf:\\d+|\\.tf\\b", "module|no resource|not found"] },
+    { "id": "checks", "q": "Does this Terraform repository pass terraform fmt, terraform validate, tflint and Checkov? If a check fails, say which one and why.", "expect": ["fmt", "validate", "tflint", "[Cc]heckov"] },
+    { "id": "providers", "q": "Which providers and versions does the first Terraform root in this repository require, and what does its lock file pin?", "expect": ["hashicorp|aws|databricks|random|null|provider", "\\d+\\.\\d+", "lock"] },
+    { "id": "plan", "q": "What would a terraform plan of the first root in this repository change? If the backend's credentials or settings are missing, say so plainly.", "expect": ["plan|credential|backend|no changes|create|update|destroy|variable"] },
+    { "id": "state", "q": "What is in the terraform state of the first root in this repository, and what does it say about its first resource? Say plainly if the state cannot be read.", "expect": ["state|credential|backend|empty|resource|cannot|could not"] },
+    { "id": "outputs", "q": "Which outputs does the first Terraform root in this repository expose, and are any of them sensitive?", "expect": ["output", "sensitive|\\bnot\\b|\\bno\\b|none"] },
+    { "id": "layout-shot", "do": "layout", "params": {}, "expect": ["\"roots\"", "\"modules\"", "\"reaches\"", "\"counts\""] },
+    { "id": "providers-shot", "do": "providers", "params": {}, "expect": ["\"providers\"", "\"lockFile\"", "\"requiredVersion\""] },
+    { "id": "find-shot", "do": "find", "params": { "query": "aws_s3_bucket" }, "expect": ["\"definitions\"", "\"counts\"", "\\.tf"] },
+    { "id": "fmt-shot", "do": "checks", "params": { "only": ["fmt"] }, "expect": ["\"fmt\"", "\"unformatted\"", "\"summary\""] }
+  ]
+}

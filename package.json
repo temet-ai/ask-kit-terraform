@@ -1,0 +1,7 @@
+{
+  "name": "ask-kit-terraform",
+  "private": true,
+  "type": "module",
+  "description": "Terraform and OpenTofu (code, checks, plan, state) as an ask-kit kit",
+  "scripts": { "test": "node --test test/" }
+}

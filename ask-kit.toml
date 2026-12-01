@@ -1,0 +1,47 @@
+id = "temet.terraform"
+name = "terraform"
+version = "0.1.0"
+min_ask_kit = "0.2.0"
+requires = []
+says = "Terraform or OpenTofu code in this repository and its checks: which roots and modules there are and what each creates, which variables a root needs and which have no default, which outputs it exposes, where a resource or module is defined and who calls it, which providers and versions are required and what the lock file pins, whether it passes fmt, validate, tflint and Checkov and why a check fails, what a plan would change, what the state holds; and acting on it (apply, destroy, import, state edits, taint, workspaces, init that writes the lock file)"
+keywords = ["terraform", "opentofu", "tofu", "tflint", "checkov", "tfstate", "tfvars", "terraform (roots?|modules?|plan|state|providers?)", "\\.terraform\\.lock\\.hcl"]
+patterns = [
+  '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*\b(terraform|tofu|opentofu)\b[^.?!]*\b(roots?|modules?|providers?|variables?|outputs?|state|plans?|lock ?file|backend|workspaces?|fmt|validate|resources?|data sources?)\b',
+  '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*\b(roots?|modules?|providers?|variables?|outputs?|state|plans?|lock ?file|backend|resources?)\b[^.?!]*\b(of|in|for|does|on) (this|the|a|my) (terraform|tofu|opentofu)\b',
+  '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*\b(tflint|checkov)\b',
+  '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*(^|[\s\"`(])[\w./-]*\.(tf|tfvars|tfstate|tfplan)\b',
+  '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*(?:\b(aws|azurerm|google|databricks|kubernetes|random|null|local)_[a-z0-9_]+\.[a-z_][\w-]*\b|\b(module|var|local)\.[a-z_][\w-]*\b.*\b(defined|used|called|declared|set)\b)',
+]
+route_hint = "Terraform or OpenTofu code, plans, state and the checks on it (fmt, validate, tflint, Checkov) are terraform; what actually exists in a cloud account and what it costs is aws (or the cloud's own kit); a Databricks workspace's own contents are databricks; running a repository's whole test suite is tests; commits, branches and diffs are git; a general question about code in the repository is code; what a past session did with Terraform is sessions or mike"
+cite = "`path/file.tf:line` for a block, a resource address (`module.x.aws_s3_bucket.y`), a check id (`CKV_AWS_18`, a tflint rule name), or a provider source and version"
+instructions = "instructions.md"
+state_key = "${WORKDIR}"
+acts = [
+  "terraform apply, destroy, import, refresh (infrastructure and state)",
+  "terraform state mv, rm, push, replace-provider; taint, untaint, force-unlock",
+  "terraform workspace new, delete, select",
+  "terraform init without -lockfile=readonly, init -upgrade, -migrate-state, -from-module (writes the lock file or the backend), get, test, providers lock, providers mirror, fmt without -check (rewrites files), plan -generate-config-out",
+  "tflint --fix; checkov --create-baseline, --output-file-path, sarif or csv output, --download-external-modules",
+]
+reads = [
+  "terraform fmt -check", "terraform fmt -diff", "terraform validate", "terraform plan", "terraform show", "terraform output", "terraform state list", "terraform state show",
+  "terraform providers", "terraform providers schema", "terraform graph", "terraform version", "terraform workspace list", "terraform workspace show", "terraform init -backend=false", "terraform metadata functions",
+  "tofu fmt -check", "tofu validate", "tofu plan", "tofu show", "tofu output", "tofu state list", "tofu state show", "tofu providers", "tofu version",
+  "tflint", "tflint --init", "checkov", "uvx checkov", "uv run checkov",
+]
+
+[[settings]]
+key = "TF_BIN"
+about = "terraform or tofu (OpenTofu): the program to run; terraform when both are on PATH"
+detect = ["sh", "-c", "if command -v terraform >/dev/null 2>&1; then echo terraform; elif command -v tofu >/dev/null 2>&1; then echo tofu; fi"]
+
+[[settings]]
+key = "WORKDIR"
+about = "the repository to answer about; the git root of the folder the agent works in, else that folder"
+detect = ["sh", "-c", "git rev-parse --show-toplevel 2>/dev/null || pwd"]
+
+[[sources]]
+kind = "module"
+name = "terraform"
+module = "terraform.mjs"
+api = "api.d.ts"
