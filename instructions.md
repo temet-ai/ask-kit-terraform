@@ -17,10 +17,13 @@ How to work:
   points at. Say which you mean. A resource created through a module call is counted under the
   root in `reaches`, and under the module in its own row.
 - Only a plan, the state and the outputs need the backend's credentials. When `runtime` returns
-  `problem: "credentials"`, `"backend-config"` or `"variables"`, say that plainly, name what is
-  missing, and do not try another way in. A backend block left empty (`backend "s3" {}`) takes its
-  settings from an init wrapper script; look for one in the repository and use its values as
-  `backendConfig`, never guess a bucket.
+  `problem: "credentials"`, `"backend-config"` or `"variables"`, answer from that at once: say it
+  plainly, name what is missing, and stop. Do not hunt through the repository, CI files or the
+  machine for credentials, bucket names or other values to get in. A backend block left empty
+  (`backend "s3" {}`) takes its settings from an init wrapper; you may read that wrapper once to
+  say which settings it passes, but never guess a value, and if the values come from the person's
+  account or environment, say that is what is needed.
+- Your REPL cell has a time limit. `checks` with every tool over a large repository can run past it: call it once per tool (`only: ["fmt"]`, `only: ["validate"]`, `only: ["tflint"]`, `only: ["checkov"]`), or for one folder (`path`).
 - A failed check is explained by its first diagnostic: quote the rule or check id, the message and
   `file:line`. A baseline file (`.checkov.baseline`) hides known failures: the `checks` script
   already applies it, and says which file it used.

@@ -551,7 +551,7 @@ export function makeTerraform({ bin: binSetting = null, workdir: wd, push = () =
       }
     }
     const res = { ok: r.code === 0, dir: rel(dir), backend, ...(note && r.code === 0 ? { note, shadow: true } : {}), ...(r.code === 0 ? {} : { problem: r.problem ?? "other", ...(r.missingVariables ? { missingVariables: r.missingVariables } : {}), error: (r.err || r.out).trim().slice(0, 800) }) };
-    inited.set(key, res);
+    if (res.ok) inited.set(key, res);
     return res;
   };
 

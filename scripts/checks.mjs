@@ -27,21 +27,35 @@ export default async function ({ terraform }, { path = ".", only, maxRoots = 12 
     want.delete("fmt");
     want.delete("validate");
   }
-  if (want.has("fmt")) {
+  const jobs = [];
+  if (want.has("fmt")) jobs.push(async () => {
     out.fmt = await guard(() => terraform.fmt(path));
     out.summary.fmt = out.fmt.ok ? (out.fmt.formatted ? "pass" : `${out.fmt.unformatted.length} file(s) not formatted`) : "error";
-  }
-  if (want.has("validate")) {
+  });
+  if (want.has("validate")) jobs.push(async () => {
     const folders = terraform.repo({ from: path });
     let roots = folders.filter((f) => f.kind === "root");
     if (!roots.length) roots = folders.slice(0, 1);
     const skipped = roots.length - Math.min(roots.length, maxRoots);
     roots = roots.slice(0, maxRoots);
+    // The first root installs providers into the shared cache on its own; the rest run four at a time.
     out.validate = [];
-    for (const r of roots) out.validate.push(await guard(() => terraform.validate(r.path)));
+    if (roots.length) out.validate.push(await guard(() => terraform.validate(roots[0].path)));
+    const rest = roots.slice(1);
+    const results = new Array(rest.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(4, rest.length) }, async () => {
+      while (next < rest.length) {
+        const i = next++;
+        results[i] = await guard(() => terraform.validate(rest[i].path));
+      }
+    }));
+    // An init that failed while others installed into the same provider cache is tried once more, alone.
+    for (let i = 0; i < rest.length; i++) if (results[i]?.stage === "init") results[i] = await guard(() => terraform.validate(rest[i].path));
+    out.validate.push(...results);
     out.summary.validate = { passed: out.validate.filter((x) => x.ok && x.valid).length, failed: out.validate.filter((x) => x.ok && !x.valid).length, errored: out.validate.filter((x) => !x.ok).length, ...(skipped > 0 ? { notRun: skipped } : {}) };
-  }
-  if (want.has("tflint")) {
+  });
+  if (want.has("tflint")) jobs.push(async () => {
     if (!v.tflint) out.tflint = { skipped: "tflint is not installed" };
     else {
       // Run where the repository's config is: a folder that holds .tflint.hcl, recursively; a single root with that config otherwise.
@@ -51,10 +65,11 @@ export default async function ({ terraform }, { path = ".", only, maxRoots = 12 
       out.tflint = await guard(() => terraform.lint(single ? path : dir, { recursive: !single, config: conf }));
       out.summary.tflint = out.tflint.ok === false && !out.tflint.issues ? "error" : { issues: out.tflint.issues?.length ?? 0 };
     }
-  }
-  if (want.has("checkov")) {
+  });
+  if (want.has("checkov")) jobs.push(async () => {
     out.checkov = await guard(() => terraform.security(path));
     out.summary.checkov = out.checkov.ok === false && !out.checkov.failed ? "error" : { failed: out.checkov.failed?.length ?? 0 };
-  }
+  });
+  await Promise.all(jobs.map((j) => j()));
   return out;
 }
