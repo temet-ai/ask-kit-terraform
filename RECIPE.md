@@ -36,7 +36,10 @@ an init that writes the lock file.
 
 ## Rebuild it from an empty folder
 
-Write `ask-kit.toml` with one `module` source named `terraform`, settings `TF_BIN` (detect:
+Write `ask-kit.toml` with `says` in the words people use, `keywords`, a few narrow `patterns` (they
+route plain questions here with no model; check them against the other kits' bench questions),
+`route_hint`, `cite`, `acts` (every change the CLI can make), `reads` (the commands agents type by
+hand for the same answers), one `module` source named `terraform`, settings `TF_BIN` (detect:
 terraform, else tofu) and `WORKDIR` (detect: git root, else the folder), `state_key = "${WORKDIR}"`.
 The module exports `make({settings, push, cwd, act})` returning a client with: static reading
 (`repo`, `folder`, `references`, `closure`, `tfvars`, `lock`, `satisfies`, `locate`); `run(...args)`

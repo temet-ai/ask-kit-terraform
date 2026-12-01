@@ -7,7 +7,7 @@ act on it when asked. A cheap model reads the `.tf` files with a small block sca
 `file:line`, resource addresses, check ids and versions, instead of your agent reading the whole
 tree.
 
-Questions of the kinds its bench holds, which agents had answered by hand:
+Questions of these kinds, which agents used to answer by hand:
 
 - Which roots and modules does this repository have, and what does each create?
 - Which variables does this root need, and which have no default?
@@ -19,7 +19,7 @@ Questions of the kinds its bench holds, which agents had answered by hand:
 ## Install
 
 You need [ask-kit](https://github.com/temet-ai/ask-kit#set-it-up). The static questions (what is
-defined, what is required, who calls whom) need nothing else. The rest use whichever of these are
+defined, what is required, who calls whom) need no program installed. The rest use whichever of these are
 on your PATH: `terraform` or `tofu`, `tflint`, and `checkov` (else `uv run checkov` when the
 repository pins it with uv, else `uvx checkov`).
 
