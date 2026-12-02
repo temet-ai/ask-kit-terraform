@@ -101,3 +101,21 @@ test("a lock file that init changed fails; nothing changed fails; no Terraform c
   assert.deepEqual(lock.failed, ["infra/roots/watch-house: .terraform.lock.hcl out of date"]);
   assert.match(lock.text, /Run tofu init in infra\/roots\/watch-house and commit its \.terraform\.lock\.hcl\./);
 });
+
+test("bin/gate.mjs runs the check with no ask-kit: the report, and exit 1 on a failure", () => {
+  const { root, git, write } = repo();
+  const cli = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "bin", "gate.mjs");
+  const go = (...a) => {
+    try {
+      return { code: 0, out: execFileSync(process.execPath, [cli, ...a], { cwd: root, encoding: "utf8" }) };
+    } catch (e) {
+      return { code: e.status, out: e.stdout + e.stderr };
+    }
+  };
+  assert.deepEqual(go(), { code: 1, out: "The pull request changes nothing.\n" });
+  write("README.md", "# The Watch\n");
+  git("add", ".");
+  git("commit", "-qm", "readme");
+  assert.deepEqual(go("base=origin/main"), { code: 0, out: "No Terraform changed; this check has nothing to run.\n" });
+  assert.equal(go("colour=red").code, 2);
+});

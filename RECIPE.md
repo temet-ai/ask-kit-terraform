@@ -56,7 +56,8 @@ an offline init (inits one at a time: they share the plugin cache), the lock fil
 `git show HEAD:<unit>/.terraform.lock.hcl`, offline validate and `test -json` (summarised by
 `testFailures`), the repository's `eachUnit` commands, tflint, Checkov and Trivy, the rest four units
 at a time with output kept in unit order. Settings from `.ask-kit/terraform.json`, parameters over
-them. The program runner and git are injectable for tests.
+them. The program runner and git are injectable for tests. `bin/gate.mjs` runs it with Node.js alone
+(`base=`, `bin=`, `parallel=`), for CI and for runs longer than a shot.
 
 Scripts: `layout`, `inputs`, `find`, `providers`, `checks`, `gate`, `runtime`. Tests: the HCL scanner, the
 read/change classifier for every verb with and without `act`, the refusals, masking, each script
