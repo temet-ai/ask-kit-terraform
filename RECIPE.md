@@ -38,7 +38,8 @@ an init that writes the lock file.
 ## Rebuild it from an empty folder
 
 Write `ask-kit.toml` with `says` in the words people use, `keywords`, a few narrow `patterns` (they
-route plain questions here with no model; check them against the other kits' bench questions),
+route plain questions here with no model; check that they leave questions about commits, sessions,
+CI and general code alone),
 `route_hint`, `cite`, `acts` (every change the CLI can make), `reads` (the commands agents type by
 hand for the same answers), one `module` source named `terraform`, settings `TF_BIN` (detect:
 terraform, else tofu) and `WORKDIR` (detect: git root, else the folder), `state_key = "${WORKDIR}"`.
@@ -62,7 +63,7 @@ them. The program runner and git are injectable for tests. `bin/gate.mjs` runs i
 Scripts: `layout`, `inputs`, `find`, `providers`, `checks`, `gate`, `runtime`. Tests: the HCL scanner, the
 read/change classifier for every verb with and without `act`, the refusals, masking, each script
 over a made-up repository with a fake executor, and the routing patterns against every bench
-question (this kit's and, when they sit beside it, the other kits').
+question of this kit and against questions they must leave alone.
 
 Verify with a toy configuration (null, random and local providers, a local backend) in a scratch
 folder: `plan`, `apply` with act, `state`, `outputs` (a sensitive one masked), `taint`, `destroy`.

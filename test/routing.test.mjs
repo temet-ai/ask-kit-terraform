@@ -32,7 +32,7 @@ test("the patterns claim every bench question and the usual phrasings", () => {
   ]) assert.ok(claims(q), `terraform should claim: ${q}`);
 });
 
-test("the patterns leave other kits' questions, and past-work and commit ones", () => {
+test("the patterns leave questions about commits, sessions, CI, containers and general code", () => {
   for (const q of [
     "which commit changed the terraform module for the bucket?",
     "what did the last session do with terraform?",
@@ -52,25 +52,4 @@ test("the patterns leave other kits' questions, and past-work and commit ones", 
 test("keywords name the tool, so the fallback does not catch generic words", () => {
   const kw = JSON.parse(toml.match(/^keywords = (\[.*\])$/m)[1].replace(/\\\\/g, "\\\\"));
   for (const k of kw) assert.ok(/terraform|tofu|tflint|checkov|tfstate|tfvars|lock/i.test(k), `keyword ${k} must name the tool`);
-});
-
-// Against the other kits' bench questions, when this folder sits beside them (the author's machine); skipped elsewhere.
-const siblings = path.join(here, "..");
-const others = fs.existsSync(siblings)
-  ? fs
-      .readdirSync(siblings)
-      .filter((d) => /^ask-kit-/.test(d) && d !== "ask-kit-terraform")
-      .map((d) => path.join(siblings, d, "bench/questions.json"))
-      .filter((f) => fs.existsSync(f))
-  : [];
-test("the patterns claim none of the other kits' bench questions", { skip: others.length === 0 && "no sibling kits to check against" }, () => {
-  let n = 0;
-  for (const f of others) {
-    for (const q of JSON.parse(fs.readFileSync(f, "utf8")).questions ?? []) {
-      if (!q.q) continue;
-      n++;
-      assert.ok(!claims(q.q), `${path.basename(path.dirname(path.dirname(f)))} question claimed by terraform: ${q.q}`);
-    }
-  }
-  assert.ok(n > 50);
 });

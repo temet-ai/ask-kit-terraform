@@ -12,7 +12,7 @@ patterns = [
   '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*(^|[\s\"`(])[\w./-]*\.(tf|tfvars|tfstate|tfplan)\b',
   '^(?!.*\b(commits?|sessions?|yesterday|pull requests?|PRs?|merge requests?|MRs?|issues?|pipelines?|CI|which function|across all my)\b).*(?:\b(aws|azurerm|google|databricks|kubernetes|random|null|local)_[a-z0-9_]+\.[a-z_][\w-]*\b|\b(module|var|local)\.[a-z_][\w-]*\b.*\b(defined|used|called|declared|set)\b)',
 ]
-route_hint = "Terraform or OpenTofu code, plans, state and the checks on it (fmt, validate, tflint, Checkov) are terraform; what actually exists in a cloud account and what it costs is aws (or the cloud's own kit); a Databricks workspace's own contents are databricks; running a repository's whole test suite is tests; commits, branches and diffs are git; a general question about code in the repository is code; what a past session did with Terraform is sessions or mike"
+route_hint = "terraform answers Terraform or OpenTofu code, plans, state and the checks on it (fmt, validate, test, tflint, Checkov, Trivy, the pull request check); it does not answer what actually exists in a cloud account or what it costs, a Databricks workspace's own contents, running a repository's whole test suite, commits, branches and diffs, general questions about code in the repository, or what a past session did"
 cite = "`path/file.tf:line` for a block, a resource address (`module.x.aws_s3_bucket.y`), a check id (`CKV_AWS_18`, a tflint rule name), or a provider source and version"
 instructions = "instructions.md"
 state_key = "${WORKDIR}"
