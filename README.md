@@ -13,6 +13,8 @@ Questions of these kinds, which agents used to answer by hand:
 - Which variables does this root need, and which have no default?
 - Where is this resource defined, and which modules call the module that holds it?
 - Does it pass `fmt`, `validate`, tflint and Checkov, and why does a check fail?
+- Does this pull request pass the whole Terraform check before it merges (fmt, init, the lock file,
+  validate, test, tflint, Checkov and Trivy on every root and module it changes)?
 - Which providers and versions does it require, and what does the lock file pin?
 - What would a plan of this root change? What does its state say about an address?
 
@@ -51,11 +53,58 @@ Set them in the environment or in ask-kit's config as `domains.terraform.setting
 
 | | |
 |---|---|
-| Scripts | `layout` (roots and modules, what each creates, who calls each module), `inputs` (a folder's variables, which have no default and where a tfvars file sets them, and its outputs), `find` (where a resource, module, variable or module folder is defined, who calls it and where it is mentioned), `providers` (required providers and versions, what the lock file pins, whether the pin fits, the Terraform version), `checks` (fmt, validate, tflint and Checkov, each failure with file:line), `runtime` (a plan, the state or the outputs against the real backend) |
+| Scripts | `layout` (roots and modules, what each creates, who calls each module), `inputs` (a folder's variables, which have no default and where a tfvars file sets them, and its outputs), `find` (where a resource, module, variable or module folder is defined, who calls it and where it is mentioned), `providers` (required providers and versions, what the lock file pins, whether the pin fits, the Terraform version), `checks` (fmt, validate, tflint and Checkov, each failure with file:line), `gate` (the pull request check: every step on each root and module the branch changes, exit 1 on a failure; see below), `runtime` (a plan, the state or the outputs against the real backend) |
 | Static reading | A block scanner for `resource`, `data`, `module`, `variable`, `output`, `provider`, `locals`, `terraform` and its `required_providers` and `backend`. No init, no credentials. It does not see `.tf.json`, or resources a `dynamic` block makes. |
 
 Each script also runs with no model: `ask-kit run terraform layout`, or
 `ask(do: "terraform.layout")` from an agent.
+
+## The pull request check
+
+`ask-kit run terraform gate` (or `ask(do: "terraform.gate")`) is the check a branch that changes
+Terraform must pass before it merges, as one command for a CI job, a pre-push step or a merge
+stage. It finds the roots and modules the branch changes against its base, adds the roots whose
+code calls a changed module, copies the committed tree (`git archive HEAD`) to a temporary folder,
+and runs on each unit:
+
+1. `fmt -check -recursive -diff`
+2. `init -backend=false`, then the lock file compared with the committed one
+3. `validate`
+4. `test -json`, with only the failing runs, errors and the summary kept in the report
+5. the repository's own per-unit checks, if it names any
+6. `tflint` (after `tflint --init` when the repository has a `.tflint.hcl`)
+7. Checkov (`--framework terraform`, with the repository's `.checkov.yaml`)
+8. Trivy (`config --severity HIGH,CRITICAL`, with the repository's `.trivyignore`)
+
+`init`, `validate` and `test` run with every cloud credential removed (AWS, Databricks, Azure,
+Google variables unset, their config files pointed at `/dev/null`), so a test cannot reach an
+account. Nothing is written into your checkout; providers are cached in `TF_PLUGIN_CACHE_DIR`
+(default `~/.cache/opentofu/plugins` or `~/.cache/terraform/plugins`). Inits run one at a time,
+since they share that cache; the rest runs on four units at a time, and Trivy one at a time.
+
+It exits 1 when anything fails, printing each failure's output under `== <unit>: <step>: failed`
+and then the list of what failed. A branch that changes nothing fails; a branch that changes no
+Terraform passes with nothing to run.
+
+What differs per repository goes in `.ask-kit/terraform.json` at its root; parameters (`base`,
+`bin`, `parallel`) override it:
+
+```json
+{
+  "bin": "tofu",
+  "base": "origin/main",
+  "unitDirs": ["roots", "modules"],
+  "skipUnits": "/tests/fixtures/",
+  "eachUnit": [{ "label": "tags", "run": ["sh", "checks/tags.sh", "{unit}", "{test_json}"] }],
+  "once": [{ "label": "tag check self-test", "run": ["sh", "checks/tags-test.sh"] }],
+  "trivySeverity": "HIGH,CRITICAL",
+  "parallel": 4,
+  "advice": "Fix these, or skip a Checkov or Trivy finding only where the design accepts the risk, with the reason beside the skip."
+}
+```
+
+`eachUnit` commands run in the copy for every unit, with `{unit}` and `{test_json}` (the unit's
+`test -json` output) filled in; `once` commands run once at the end. Every key is optional.
 
 ## Nothing is written into your repository by a read
 

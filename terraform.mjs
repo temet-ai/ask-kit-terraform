@@ -12,6 +12,7 @@
 // Nothing is written into the repository by a read: every command runs with TF_DATA_DIR in the
 // kit's state folder, init is read-only (-lockfile=readonly), a plan file goes to the state folder,
 // and Checkov runs from the state folder.
+import { gate } from "./lib/gate.mjs";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -300,7 +301,10 @@ export function stateRootFor(workdir) {
 
 // The kit's module source: make(ctx) returns the `terraform` global.
 export function make({ settings, push, cwd, act }) {
-  return makeTerraform({ bin: settings?.TF_BIN || null, workdir: settings?.WORKDIR || cwd || process.cwd(), push, act: !!act });
+  const t = makeTerraform({ bin: settings?.TF_BIN || null, workdir: settings?.WORKDIR || cwd || process.cwd(), push, act: !!act });
+  /** The pull request check (lib/gate.mjs): o overrides the repository's .ask-kit/terraform.json. */
+  t.gate = (o = {}) => gate({ workdir: t.workdir, defaultBin: t.bin, ...o });
+  return t;
 }
 
 export function makeTerraform({ bin: binSetting = null, workdir: wd, push = () => {}, act = false, executor = exec, lookup = which, stateRoot = null }) {

@@ -5,8 +5,9 @@
 Terraform or OpenTofu questions about one repository: which roots and modules there are and what
 each creates, a root's variables (which have no default) and outputs, where a resource, module or
 variable is defined and who calls it, required providers and what the lock file pins, whether
-`fmt`, `validate`, tflint and Checkov pass and why one fails, what a plan would change, what the
-state holds. It changes things when asked: apply, destroy, import, state edits, taint, workspaces,
+`fmt`, `validate`, tflint and Checkov pass and why one fails, whether a branch passes the whole
+pull request check (fmt, init, lock file, validate, test, tflint, Checkov and Trivy on each unit it
+changes), what a plan would change, what the state holds. It changes things when asked: apply, destroy, import, state edits, taint, workspaces,
 an init that writes the lock file.
 
 ## What it needs
@@ -48,7 +49,16 @@ and `json(...args)` for the CLI; `tool(name, ...args)` for tflint and checkov; `
 exact command, without running it, for tests). The executor and PATH lookup are injectable. Describe
 it exactly in `api.d.ts`.
 
-Scripts: `layout`, `inputs`, `find`, `providers`, `checks`, `runtime`. Tests: the HCL scanner, the
+`lib/gate.mjs` is the pull request check: changed units from `git diff --name-only base...HEAD`
+(the folder under `roots/` or `modules/`, else the file's folder), callers of a changed module from a
+`source = "...modules/<name>"` scan, `git archive HEAD` into a temporary folder, then per unit fmt,
+an offline init (inits one at a time: they share the plugin cache), the lock file against
+`git show HEAD:<unit>/.terraform.lock.hcl`, offline validate and `test -json` (summarised by
+`testFailures`), the repository's `eachUnit` commands, tflint, Checkov and Trivy, the rest four units
+at a time with output kept in unit order. Settings from `.ask-kit/terraform.json`, parameters over
+them. The program runner and git are injectable for tests.
+
+Scripts: `layout`, `inputs`, `find`, `providers`, `checks`, `gate`, `runtime`. Tests: the HCL scanner, the
 read/change classifier for every verb with and without `act`, the refusals, masking, each script
 over a made-up repository with a fake executor, and the routing patterns against every bench
 question (this kit's and, when they sit beside it, the other kits').
