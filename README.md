@@ -108,6 +108,8 @@ outlasts an ask-kit shot (300 s from `ask-kit run`), run the same check with Nod
 repository: `node <kit>/bin/gate.mjs [base=...] [bin=...] [parallel=...]`. It needs no packages.
 In CI, clone this repository at a commit and run it from the checkout being checked.
 
+A branch cut before the file was added reads it from the base branch.
+
 `eachUnit` commands run in the copy for every unit, with `{unit}` and `{test_json}` (the unit's
 `test -json` output) filled in; `once` commands run once at the end. Every key is optional.
 

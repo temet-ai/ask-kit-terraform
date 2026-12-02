@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { gate, unitOf, testFailures, offlineEnv } from "../lib/gate.mjs";
+import { gate, unitOf, testFailures, offlineEnv, readConfig } from "../lib/gate.mjs";
 
 test("a changed file belongs to its root or module; a tests folder to its parent", () => {
   assert.equal(unitOf("infra/roots/watch-house/main.tf"), "infra/roots/watch-house");
@@ -118,4 +118,13 @@ test("bin/gate.mjs runs the check with no ask-kit: the report, and exit 1 on a f
   git("commit", "-qm", "readme");
   assert.deepEqual(go("base=origin/main"), { code: 0, out: "No Terraform changed; this check has nothing to run.\n" });
   assert.equal(go("colour=red").code, 2);
+});
+
+test("a branch cut before the settings file reads it from its base", () => {
+  const { root, git } = repo();
+  git("rm", "-q", ".ask-kit/terraform.json");
+  git("commit", "-qm", "older");
+  const c = readConfig(root, "origin/main");
+  assert.equal(c.file, ".ask-kit/terraform.json on origin/main");
+  assert.equal(c.values.bin, "tofu");
 });
