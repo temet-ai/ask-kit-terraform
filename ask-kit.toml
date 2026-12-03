@@ -29,6 +29,7 @@ reads = [
   "tofu fmt -check", "tofu validate", "tofu plan", "tofu show", "tofu output", "tofu state list", "tofu state show", "tofu providers", "tofu version",
   "tflint", "tflint --init", "checkov", "uvx checkov", "uv run checkov",
 ]
+fits = ["*.tf", "*.tofu", ".terraform.lock.hcl", "terragrunt.hcl"]
 
 [[settings]]
 key = "TF_BIN"
